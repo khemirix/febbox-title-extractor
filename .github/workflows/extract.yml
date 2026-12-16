@@ -1,0 +1,57 @@
+name: FebBox title extractor
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Extract titles but do not insert rows"
+        type: boolean
+        default: false
+
+concurrency:
+  group: febbox-title-extractor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      MAX_URLS_PER_RUN: "20"
+      MAX_ATTEMPTS_PER_RUN: "60"
+      MAX_RUN_SECONDS: "420"
+      REQUEST_TIMEOUT: "20"
+      CONNECT_TIMEOUT: "10"
+      MAX_RETRIES: "3"
+      BACKOFF_BASE: "1.0"
+      BACKOFF_MAX: "30.0"
+      MAX_RETRY_AFTER: "60"
+      MIN_REQUEST_INTERVAL: "1.0"
+      MAX_REDIRECTS: "5"
+      MAX_HTML_BYTES: "2000000"
+      LOG_LEVEL: "INFO"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Validate configuration
+        run: >-
+          python -c "from febbox_extractor.config import Config;
+          c = Config.from_env(); c.validate(); print('config-ok')"
+      - name: Extract titles
+        run: python -m febbox_extractor.main

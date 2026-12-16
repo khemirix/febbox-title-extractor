@@ -1,0 +1,13 @@
+# FebBox share URLs, one per line.
+#
+# - Lines starting with # are comments and are ignored.
+# - Blank lines are ignored.
+# - Accepted forms: https://www.febbox.com/share/<key>, http/https,
+#   optional www, with or without query string, fragment, or trailing slash.
+# - Duplicate keys are processed once.
+# - URLs are never removed or rewritten by the extractor.
+# - Append new URLs at the end at any time; the next scheduled run picks them
+#   up automatically.
+#
+# Example (uncomment to try a dry run):
+# https://www.febbox.com/share/EXAMPLE_KEY
