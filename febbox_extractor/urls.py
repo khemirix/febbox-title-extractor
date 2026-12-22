@@ -10,8 +10,20 @@ from urllib.parse import unquote, urlsplit
 
 from .worker_contract import CANONICAL_URL_PREFIX, SHARE_KEY_RE, SHARE_URL_RE
 
-_ALLOWED_HOSTS = {"febbox.com", "www.febbox.com"}
-_BARE_HOST_PREFIXES = ("febbox.com/", "www.febbox.com/")
+# FebBox share links now redirect to febcloud.com. Accept both as input, but
+# always canonicalize to the existing DB/worker contract (febbox.com).
+_ALLOWED_HOSTS = {
+    "febbox.com",
+    "www.febbox.com",
+    "febcloud.com",
+    "www.febcloud.com",
+}
+_BARE_HOST_PREFIXES = (
+    "febbox.com/",
+    "www.febbox.com/",
+    "febcloud.com/",
+    "www.febcloud.com/",
+)
 _MAX_RAW_URL = 2048
 _MAX_KEY_LENGTH = 128
 
@@ -57,7 +69,9 @@ def parse_febbox_share_url(raw: Optional[str]) -> ParseResult:
     """Parse a FebBox share URL and return its canonical form.
 
     Accepted variants include http/https, optional ``www``, a missing scheme
-    for a bare FebBox host, trailing slashes, query strings, and fragments.
+    for a bare FebBox/FebCloud host, trailing slashes, query strings, and fragments.
+    FebCloud input is accepted but canonicalized to the existing FebBox URL
+    contract required by the database and data worker.
     The path must be exactly ``/share/<key>``. The key is restricted to
     ``[A-Za-z0-9_-]``; percent-encoded keys are decoded once and re-validated.
     """

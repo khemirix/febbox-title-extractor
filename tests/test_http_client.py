@@ -124,6 +124,37 @@ def test_absolute_redirect_to_subdomain_is_followed() -> None:
     assert page.final_url == "https://www2.febbox.com/share/b"
 
 
+def test_redirect_to_febcloud_is_followed() -> None:
+    from tests.helpers import FakeTransport
+
+    transport = FakeTransport(
+        [
+            raw(301, {"location": "https://www.febcloud.com/share/b"}),
+            raw(200, {"content-type": "text/html"}, b"<html>ok</html>"),
+        ]
+    )
+    page = make_fetcher(transport).fetch("https://www.febbox.com/share/a")
+
+    assert page.final_url == "https://www.febcloud.com/share/b"
+    assert page.redirects == 1
+    assert len(transport.calls) == 2
+    assert transport.calls[1]["url"] == "https://www.febcloud.com/share/b"
+
+
+def test_redirect_to_febcloud_subdomain_is_followed() -> None:
+    from tests.helpers import FakeTransport
+
+    transport = FakeTransport(
+        [
+            raw(302, {"location": "https://dl.febcloud.com/share/b"}),
+            raw(200, {"content-type": "text/html"}, b"ok"),
+        ]
+    )
+    page = make_fetcher(transport).fetch("https://www.febbox.com/share/a")
+    assert page.redirects == 1
+    assert page.final_url == "https://dl.febcloud.com/share/b"
+
+
 def test_redirect_to_foreign_host_is_rejected() -> None:
     from tests.helpers import FakeTransport
 
@@ -143,6 +174,18 @@ def test_redirect_to_lookalike_host_is_rejected() -> None:
     with pytest.raises(FetchError) as excinfo:
         make_fetcher(transport).fetch("https://www.febbox.com/share/a")
     assert excinfo.value.code == "redirect_error"
+
+
+def test_redirect_to_febcloud_lookalike_host_is_rejected() -> None:
+    from tests.helpers import FakeTransport
+
+    transport = FakeTransport([raw(302, {"location": "https://febcloud.com.evil.com/share/b"})])
+    with pytest.raises(FetchError) as excinfo:
+        make_fetcher(transport).fetch("https://www.febbox.com/share/a")
+    assert excinfo.value.code == "redirect_error"
+    assert excinfo.value.status == 302
+    assert excinfo.value.retryable is False
+    assert len(transport.calls) == 1
 
 
 def test_redirect_loop_is_rejected() -> None:

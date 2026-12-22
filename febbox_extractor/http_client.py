@@ -2,7 +2,7 @@
 
 The client is intentionally conservative:
 
-* only FebBox hosts are accepted (including redirects);
+* only FebBox-family hosts are accepted (including redirects);
 * 403 and Cloudflare challenges are not bypassed;
 * 429 and 5xx are retried with exponential backoff and jitter;
 * response bodies are capped;
@@ -33,8 +33,13 @@ _CHALLENGE_SIGNALS = (
     "<title>attention required",
     "checking your browser before accessing",
 )
-_ALLOWED_REDIRECT_HOST_SUFFIX = ".febbox.com"
-_ALLOWED_REDIRECT_HOSTS = {"febbox.com", "www.febbox.com"}
+_ALLOWED_REDIRECT_HOST_SUFFIXES = (".febbox.com", ".febcloud.com")
+_ALLOWED_REDIRECT_HOSTS = {
+    "febbox.com",
+    "www.febbox.com",
+    "febcloud.com",
+    "www.febcloud.com",
+}
 
 
 class FetchError(Exception):
@@ -256,7 +261,7 @@ def _allowed_redirect(url: str) -> bool:
     if parts.username or parts.password:
         return False
     host = (parts.hostname or "").lower().rstrip(".")
-    if host not in _ALLOWED_REDIRECT_HOSTS and not host.endswith(_ALLOWED_REDIRECT_HOST_SUFFIX):
+    if host not in _ALLOWED_REDIRECT_HOSTS and not host.endswith(_ALLOWED_REDIRECT_HOST_SUFFIXES):
         return False
     try:
         port = parts.port
@@ -383,7 +388,7 @@ class PageFetcher:
                         "redirect_error",
                         status=status,
                         retryable=False,
-                        detail="redirect target is not a FebBox host",
+                        detail="redirect target is not an allowed FebBox-family host",
                     )
                 if redirects >= self.max_redirects:
                     raise FetchError("too_many_redirects", status=status, retryable=False)
