@@ -111,12 +111,12 @@ class Config:
                 raise ValueError("SUPABASE_SECRET_KEY is required")
         if self.supabase_url and not self.supabase_url.startswith(("https://", "http://")):
             raise ValueError("SUPABASE_URL must start with https:// or http://")
-        if self.max_urls_per_run < 1 or self.max_urls_per_run > 200:
-            raise ValueError("MAX_URLS_PER_RUN must be between 1 and 200")
-        if self.max_attempts_per_run < 1 or self.max_attempts_per_run > 1000:
-            raise ValueError("MAX_ATTEMPTS_PER_RUN must be between 1 and 1000")
-        if self.max_run_seconds < 30 or self.max_run_seconds > 3000:
-            raise ValueError("MAX_RUN_SECONDS must be between 30 and 3000")
+        if self.max_urls_per_run < 1 or self.max_urls_per_run > 10_000:
+            raise ValueError("MAX_URLS_PER_RUN must be between 1 and 10000")
+        if self.max_attempts_per_run < 1 or self.max_attempts_per_run > 20_000:
+            raise ValueError("MAX_ATTEMPTS_PER_RUN must be between 1 and 20000")
+        if self.max_run_seconds < 30 or self.max_run_seconds > 21_000:
+            raise ValueError("MAX_RUN_SECONDS must be between 30 and 21000")
         if self.request_timeout < 1 or self.request_timeout > 120:
             raise ValueError("REQUEST_TIMEOUT must be between 1 and 120 seconds")
         if self.connect_timeout < 1 or self.connect_timeout > 60:
@@ -173,9 +173,9 @@ class Config:
             supabase_key=(env.get("SUPABASE_SECRET_KEY") or "").strip(),
             urls_file=Path(urls_raw),
             dry_run=dry_run,
-            max_urls_per_run=_env_int(env, "MAX_URLS_PER_RUN", 25, 1, 200),
-            max_attempts_per_run=_env_int(env, "MAX_ATTEMPTS_PER_RUN", 100, 1, 1000),
-            max_run_seconds=_env_float(env, "MAX_RUN_SECONDS", 480.0, 30.0, 3000.0),
+            max_urls_per_run=_env_int(env, "MAX_URLS_PER_RUN", 25, 1, 10_000),
+            max_attempts_per_run=_env_int(env, "MAX_ATTEMPTS_PER_RUN", 100, 1, 20_000),
+            max_run_seconds=_env_float(env, "MAX_RUN_SECONDS", 480.0, 30.0, 21_000.0),
             request_timeout=_env_float(env, "REQUEST_TIMEOUT", 20.0, 1.0, 120.0),
             connect_timeout=_env_float(env, "CONNECT_TIMEOUT", 10.0, 1.0, 60.0),
             max_retries=_env_int(env, "MAX_RETRIES", 3, 0, 8),

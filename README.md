@@ -130,23 +130,23 @@ retries previously failed URLs without storing a cursor or modifying
 
 Copy `.env.example` to `.env` for local use. Never commit `.env`.
 
-| Variable | Default | Purpose |
+| Variable | Default / workflow | Purpose |
 | --- | --- | --- |
 | `SUPABASE_URL` | required (unless dry run) | Project URL |
 | `SUPABASE_SECRET_KEY` | required (unless dry run) | Server-side secret key |
 | `URLS_FILE` | `urls.txt` | Input file |
 | `DRY_RUN` | `false` | Extract without inserting |
-| `MAX_URLS_PER_RUN` | `25` | URLs fetched per run (1–200) |
-| `MAX_ATTEMPTS_PER_RUN` | `100` | Hard cap on URL attempts (1–1000) |
-| `MAX_RUN_SECONDS` | `480` | Stop before the job timeout (30–3000) |
+| `MAX_URLS_PER_RUN` | `25` / workflow `5000` | URLs fetched per run (1-10000) |
+| `MAX_ATTEMPTS_PER_RUN` | `100` / workflow `5000` | Hard cap on URL attempts (1-20000) |
+| `MAX_RUN_SECONDS` | `480` / workflow `17400` | Stop before the job timeout (30-21000) |
 | `REQUEST_TIMEOUT` | `20` | Read timeout in seconds |
 | `CONNECT_TIMEOUT` | `10` | Connect timeout in seconds |
-| `MAX_RETRIES` | `3` | Retries per request (0–8) |
+| `MAX_RETRIES` | `3` | Retries per request (0-8) |
 | `BACKOFF_BASE` | `1.0` | Base backoff seconds |
 | `BACKOFF_MAX` | `30.0` | Maximum backoff seconds |
 | `MAX_RETRY_AFTER` | `60` | Cap for `Retry-After` |
-| `MIN_REQUEST_INTERVAL` | `1.0` | Minimum seconds between requests |
-| `MAX_REDIRECTS` | `5` | Redirect limit (0–10) |
+| `MIN_REQUEST_INTERVAL` | `1.0` | Minimum seconds between requests (keep >=1.0 for 429 safety) |
+| `MAX_REDIRECTS` | `5` | Redirect limit (0-10) |
 | `MAX_HTML_BYTES` | `2000000` | Response size cap |
 | `USER_AGENT` | `FebBoxTitleExtractor/1.0 ...` | Request user agent |
 | `LOG_LEVEL` | `INFO` | `DEBUG`/`INFO`/`WARNING`/`ERROR`/`CRITICAL` |
@@ -193,15 +193,34 @@ Exit codes:
 Settings:
 
 - `concurrency.group: febbox-title-extractor`,
-  `cancel-in-progress: false` — overlapping runs are prevented.
-- `timeout-minutes: 10`, `MAX_RUN_SECONDS=420` — the job stops itself before
-  the hard timeout.
-- `MAX_URLS_PER_RUN=20`, `MAX_ATTEMPTS_PER_RUN=60`.
+  `cancel-in-progress: false` - overlapping runs are prevented.
+- `timeout-minutes: 300` (5h, within GitHub Actions 6h hosted-runner max),
+  `MAX_RUN_SECONDS=17400` (290 min) - the job stops itself before the hard
+  timeout and emits a summary.
+- `MAX_URLS_PER_RUN=5000`, `MAX_ATTEMPTS_PER_RUN=5000`.
+- `MIN_REQUEST_INTERVAL=1.0` is kept conservative to avoid HTTP 429 rate limits.
 - `permissions: contents: read`.
 - Secrets come only from Actions:
   `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
 - The schedule is never disabled by the workflow and there is no auto-disable
   step.
+
+### Capacity / runtime estimate (5000 URLs)
+
+Observed production evidence (run #31, 20 redirect-failure URLs, 20.3s total,
+~1.015s/URL) shows the 1s request interval dominates when responses are fast.
+Real successful runs will also include page fetch/parse and one Supabase insert
+per new row (plus one batched existing-key lookup per batch window).
+
+- **Pacing floor (guaranteed by config):** 5000 * 1.0s = 5000s (~83 min).
+- **Typical expected:** ~1.6-3.0s/URL => ~133-250 min for 5000 URLs.
+- **Worst case (slow pages/retries/timeouts):** can exceed 290 min; the run
+  stops gracefully at `MAX_RUN_SECONDS`/`MAX_ATTEMPTS_PER_RUN` and logs a
+  summary. Remaining URLs are picked up by the next scheduled run (rotation +
+  dedup prevent repeats/duplicates).
+
+This configuration is within GitHub Actions' 360-minute job limit (300-minute
+job timeout, 290-minute in-app deadline).
 
 `.github/workflows/tests.yml` runs pytest and the workflow validator on pushes
 and pull requests. It does not run extraction.

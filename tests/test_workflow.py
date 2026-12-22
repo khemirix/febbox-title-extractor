@@ -25,7 +25,7 @@ def test_extract_workflow_is_bounded_and_serialized() -> None:
     assert doc["concurrency"]["cancel-in-progress"] is False
     assert doc["permissions"]["contents"] == "read"
     job = doc["jobs"]["extract"]
-    assert job["timeout-minutes"] <= 15
+    assert 1 <= job["timeout-minutes"] <= 360
     assert "if" not in job
 
 
@@ -34,8 +34,12 @@ def test_extract_workflow_uses_actions_secrets_only() -> None:
     env = doc["jobs"]["extract"]["env"]
     assert env["SUPABASE_URL"] == "${{ secrets.SUPABASE_URL }}"
     assert env["SUPABASE_SECRET_KEY"] == "${{ secrets.SUPABASE_SECRET_KEY }}"
-    assert env["MAX_URLS_PER_RUN"] == "20"
-    assert env["MAX_RUN_SECONDS"] == "420"
+    assert env["MAX_URLS_PER_RUN"] == "5000"
+    assert env["MAX_ATTEMPTS_PER_RUN"] == "5000"
+    assert env["MAX_RUN_SECONDS"] == "17400"
+    assert env["MIN_REQUEST_INTERVAL"] == "1.0"
+    assert env["MAX_RETRIES"] == "3"
+    assert int(env["MAX_RUN_SECONDS"]) < doc["jobs"]["extract"]["timeout-minutes"] * 60
 
 
 def test_extract_workflow_runs_only_the_extractor() -> None:

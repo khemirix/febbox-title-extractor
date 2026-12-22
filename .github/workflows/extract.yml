@@ -20,14 +20,14 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 300
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
-      MAX_URLS_PER_RUN: "20"
-      MAX_ATTEMPTS_PER_RUN: "60"
-      MAX_RUN_SECONDS: "420"
+      MAX_URLS_PER_RUN: "5000"
+      MAX_ATTEMPTS_PER_RUN: "5000"
+      MAX_RUN_SECONDS: "17400"
       REQUEST_TIMEOUT: "20"
       CONNECT_TIMEOUT: "10"
       MAX_RETRIES: "3"

@@ -85,12 +85,22 @@ def test_select_batch_scan_window_is_bounded() -> None:
     assert batch == []
 
 
-def test_select_batch_lookup_window_is_capped_at_400() -> None:
-    items = [parsed(f"k{i}") for i in range(1000)]
-    batch, _ = select_batch(items, set(), 0, 200, scan_factor=10)
-    assert len(batch) == 200
+def test_select_batch_lookup_window_is_capped() -> None:
+    items = [parsed(f"k{i}") for i in range(20_000)]
+    batch, _ = select_batch(items, set(), 0, 5000, scan_factor=10)
+    # scan_factor would ask for 50000, but the lookup window caps it at 10000.
+    assert len(batch) == 5000
     assert batch[0].share_key == "k0"
-    assert batch[-1].share_key == "k199"
+    assert batch[-1].share_key == "k4999"
+
+
+def test_select_batch_supports_5000_urls_per_run() -> None:
+    items = [parsed(f"k{i}") for i in range(6000)]
+    batch, offset = select_batch(items, set(), run_number=0, limit=5000)
+    assert offset == 0
+    assert len(batch) == 5000
+    assert batch[0].share_key == "k0"
+    assert batch[-1].share_key == "k4999"
 
 
 def test_select_batch_negative_run_number_is_treated_as_zero() -> None:

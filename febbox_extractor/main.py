@@ -35,7 +35,9 @@ from .supabase_client import InsertOutcome, SupabaseError, SupabaseStore
 from .urls import ParsedUrl, read_urls
 
 _SCAN_FACTOR = 4
-_LOOKUP_LIMIT = 400
+# Caps the dedup-lookup window. Keep it bounded (Supabase lookup is chunked),
+# but large enough to support high-volume runs (e.g. 5000 URLs/run).
+_LOOKUP_LIMIT = 10_000
 
 
 class RunFailed(Exception):

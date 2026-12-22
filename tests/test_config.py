@@ -80,18 +80,37 @@ def test_mode_dry_run_alias() -> None:
 def test_values_are_clamped_to_safe_bounds() -> None:
     config = Config.from_env(
         {
-            "MAX_URLS_PER_RUN": "9999",
-            "MAX_ATTEMPTS_PER_RUN": "99999",
+            "MAX_URLS_PER_RUN": "999999",
+            "MAX_ATTEMPTS_PER_RUN": "999999",
+            "MAX_RUN_SECONDS": "999999",
             "MAX_RETRIES": "-5",
             "MAX_HTML_BYTES": "1",
             "MIN_REQUEST_INTERVAL": "999",
         }
     )
-    assert config.max_urls_per_run == 200
-    assert config.max_attempts_per_run == 1000
+    assert config.max_urls_per_run == 10_000
+    assert config.max_attempts_per_run == 20_000
+    assert config.max_run_seconds == 21_000.0
     assert config.max_retries == 0
     assert config.max_html_bytes == 100_000
     assert config.min_request_interval == 10.0
+
+
+def test_high_volume_values_are_accepted() -> None:
+    config = Config.from_env(
+        {
+            "DRY_RUN": "true",
+            "MAX_URLS_PER_RUN": "5000",
+            "MAX_ATTEMPTS_PER_RUN": "5000",
+            "MAX_RUN_SECONDS": "17400",
+            "MIN_REQUEST_INTERVAL": "1.0",
+        }
+    )
+    assert config.max_urls_per_run == 5000
+    assert config.max_attempts_per_run == 5000
+    assert config.max_run_seconds == 17400.0
+    assert config.min_request_interval == 1.0
+    config.validate()
 
 
 @pytest.mark.parametrize("value", ["abc", "1.5", ""])
@@ -129,6 +148,12 @@ def test_validate_rejects_bad_bounds() -> None:
         replace(base, log_level="TRACE").validate()
     with pytest.raises(ValueError):
         replace(base, max_run_seconds=1).validate()
+    with pytest.raises(ValueError):
+        replace(base, max_urls_per_run=10_001).validate()
+    with pytest.raises(ValueError):
+        replace(base, max_attempts_per_run=20_001).validate()
+    with pytest.raises(ValueError):
+        replace(base, max_run_seconds=21_001).validate()
     with pytest.raises(ValueError):
         replace(base, backoff_base=0).validate()
     with pytest.raises(ValueError):

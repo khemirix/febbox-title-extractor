@@ -43,7 +43,7 @@ def main() -> int:
 
     job = doc["jobs"]["extract"]
     assert job["runs-on"] == "ubuntu-latest"
-    assert job["timeout-minutes"] <= 15, "timeout must stay bounded"
+    assert 1 <= job["timeout-minutes"] <= 360, "timeout must stay within GitHub Actions limit"
     assert "if" not in job, "scheduled job must not be conditional"
 
     env = job["env"]
@@ -51,6 +51,17 @@ def main() -> int:
         "SUPABASE_URL": "secrets.SUPABASE_URL",
         "SUPABASE_SECRET_KEY": "secrets.SUPABASE_SECRET_KEY",
     }
+    required_env = [
+        "MAX_URLS_PER_RUN",
+        "MAX_ATTEMPTS_PER_RUN",
+        "MAX_RUN_SECONDS",
+        "MIN_REQUEST_INTERVAL",
+        "MAX_RETRIES",
+        "REQUEST_TIMEOUT",
+        "CONNECT_TIMEOUT",
+    ]
+    for name in required_env:
+        assert name in env, f"missing env {name}"
     for name, secret_ref in expected.items():
         assert name in env, f"missing env {name}"
         assert secret_ref in env[name], f"{name} must come from {secret_ref}"
@@ -79,6 +90,10 @@ def main() -> int:
                 "timeout_minutes": job["timeout-minutes"],
                 "concurrency": doc["concurrency"]["group"],
                 "secrets": sorted(expected),
+                "max_urls_per_run": env["MAX_URLS_PER_RUN"],
+                "max_attempts_per_run": env["MAX_ATTEMPTS_PER_RUN"],
+                "max_run_seconds": env["MAX_RUN_SECONDS"],
+                "min_request_interval": env["MIN_REQUEST_INTERVAL"],
                 "steps": names,
             }
         )
